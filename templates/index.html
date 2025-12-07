@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minimalni Meme Generator</title>
+</head>
+<body>
+
+    <h1>Meme Generator</h1>
+    
+    <form id="memeForm" method="POST" enctype="multipart/form-data">
+        
+        <div>
+            <label for="image">1. Izberite sliko:</label>
+            <input type="file" name="image" id="image" accept="image/*" required>
+        </div>
+
+        <div>
+            <label for="top_text">2. Zgornji tekst:</label>
+            <input type="text" name="top_text" id="top_text" placeholder="ZGORNJI TEKST" required maxlength="50">
+        </div>
+
+        <div>
+            <label for="bottom_text">3. Spodnji tekst:</label>
+            <input type="text" name="bottom_text" id="bottom_text" placeholder="SPODNJI TEKST" required maxlength="50">
+        </div>
+
+        <button type="submit" id="submitButton">Generiraj Meme</button>
+    </form>
+    
+    <div id="loadingIndicator" style="display: none;">Generiranje... Prosimo, počakajte.</div>
+    <div id="error-message" style="color: red; display: none;"></div>
+    
+    <div id="meme-display">
+         <h2>Generiran Meme:</h2>
+         <img id="meme-preview" src="" alt="Generiran Meme" style="max-width: 100%; height: auto; display: none;">
+    </div>
+
+    <script>
+        document.getElementById('memeForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const form = e.target;
+            const formData = new FormData(form);
+            const submitButton = document.getElementById('submitButton');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const memePreview = document.getElementById('meme-preview');
+            const errorMessage = document.getElementById('error-message');
+
+            memePreview.style.display = 'none';
+            errorMessage.style.display = 'none';
+            submitButton.disabled = true;
+            loadingIndicator.style.display = 'block';
+
+            try {
+                const response = await fetch('/', {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                if (response.ok && response.headers.get('Content-Type').startsWith('image/')) {
+                    const blob = await response.blob();
+                    const imageUrl = URL.createObjectURL(blob);
+                    
+                    memePreview.src = imageUrl;
+                    memePreview.style.display = 'block';
+                } else {
+                    const errorText = await response.text();
+                    console.error("Napaka strežnika:", errorText);
+                    errorMessage.textContent = errorText || "Napaka pri generiranju mema. Poskusite znova.";
+                    errorMessage.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Napaka med pošiljanjem zahteve:', error);
+                errorMessage.textContent = "Napaka omrežja. Prepričajte se, da je Docker kontejner zagnan.";
+                errorMessage.style.display = 'block';
+            } finally {
+                submitButton.disabled = false;
+                loadingIndicator.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
